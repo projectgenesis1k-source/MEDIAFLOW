@@ -1,7 +1,8 @@
 
 import re
-from pathlib import Path
+import json
 from urllib.parse import urlparse, parse_qs
+from urllib.request import Request, urlopen
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,8 +29,7 @@ def validate_youtube_url(url):
         "youtube.com",
         "www.youtube.com",
         "m.youtube.com",
-        "youtu.be",
-        "www.youtube-nocookie.com"
+        "youtu.be"
     }:
         return False
 
@@ -62,6 +62,39 @@ def validate_link(data: LinkRequest):
 
     return {
         "valid": True,
-        "message": "YouTube link recognised.",
-        "download_status": "Use an authorised download source."
+        "message": "YouTube link recognised."
     }
+
+@app.post("/api/preview")
+def preview_link(data: LinkRequest):
+    if not validate_youtube_url(data.url):
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid YouTube URL."
+        )
+
+    endpoint = (
+        "https://www.youtube.com/oembed?format=json&url="
+        + data.url
+    )
+
+    try:
+        request = Request(
+            endpoint,
+            headers={"User-Agent": "MEDIAFLOW/1.0"}
+        )
+
+        with urlopen(request, timeout=15) as response:
+            video = json.loads(response.read().decode("utf-8"))
+
+        return {
+            "title": video.get("title"),
+            "channel": video.get("author_name"),
+            "thumbnail": video.get("thumbnail_url")
+        }
+
+    except Exception:
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to retrieve video information."
+        )
