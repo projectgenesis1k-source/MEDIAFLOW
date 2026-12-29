@@ -1,17 +1,14 @@
 
-import os
-import uuid
-import subprocess
+import re
 from pathlib import Path
+from urllib.parse import urlparse, parse_qs
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
-app = FastAPI(
-    title="MEDIAFLOW",
-    description="Convert your authorized media files."
-)
+app = FastAPI(title="MEDIAFLOW")
 
 app.add_middleware(
     CORSMiddleware,
@@ -20,15 +17,32 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-DOWNLOAD_DIR = Path("downloads")
-DOWNLOAD_DIR.mkdir(exist_ok=True)
+class LinkRequest(BaseModel):
+    url: str
 
-ALLOWED_INPUTS = {
-    ".mp4", ".mkv", ".mov", ".webm",
-    ".mp3", ".wav", ".m4a", ".aac", ".flac"
-}
+def validate_youtube_url(url):
+    parsed = urlparse(url.strip())
+    host = parsed.netloc.lower().split(":")[0]
 
-ALLOWED_OUTPUTS = {"mp3", "mp4", "mkv", "wav"}
+    if host not in {
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "youtu.be",
+        "www.youtube-nocookie.com"
+    }:
+        return False
+
+    if host == "youtu.be":
+        return bool(parsed.path.strip("/"))
+
+    if parsed.path == "/watch":
+        return bool(parse_qs(parsed.query).get("v"))
+
+    return bool(re.fullmatch(
+        r"/(shorts|embed)/[A-Za-z0-9_-]+/?",
+        parsed.path
+    ))
 
 @app.get("/")
 def home():
@@ -36,85 +50,18 @@ def home():
 
 @app.get("/health")
 def health():
-    return {"status": "healthy"}
+    return {"status": "online", "app": "MEDIAFLOW"}
 
-@app.post("/convert")
-async def convert_media(
-    file: UploadFile = File(...),
-    output_format: str = Form(...)
-):
-    extension = Path(file.filename or "").suffix.lower()
-
-    if extension not in ALLOWED_INPUTS:
-        raise HTTPException(400, "Unsupported input file.")
-
-    output_format = output_format.lower().strip()
-
-    if output_format not in ALLOWED_OUTPUTS:
-        raise HTTPException(400, "Unsupported output format.")
-
-    if not file.filename:
-        raise HTTPException(400, "Please select a file.")
-
-    job_id = uuid.uuid4().hex
-    input_path = DOWNLOAD_DIR / f"{job_id}{extension}"
-    output_path = DOWNLOAD_DIR / f"{job_id}.{output_format}"
-
-    try:
-        size = 0
-
-        with input_path.open("wb") as destination:
-            while True:
-                chunk = await file.read(1024 * 1024)
-                if not chunk:
-                    break
-
-                size += len(chunk)
-
-                if size > 500 * 1024 * 1024:
-                    raise HTTPException(413, "File exceeds 500 MB.")
-
-                destination.write(chunk)
-
-        command = [
-            "ffmpeg",
-            "-y",
-            "-i", str(input_path),
-        ]
-
-        if output_format == "mp3":
-            command += ["-vn", "-codec:a", "libmp3lame", "-b:a", "192k"]
-        elif output_format == "wav":
-            command += ["-vn", "-codec:a", "pcm_s16le"]
-        elif output_format == "mp4":
-            command += ["-codec:v", "libx264", "-codec:a", "aac"]
-        elif output_format == "mkv":
-            command += ["-codec", "copy"]
-
-        command.append(str(output_path))
-
-        result = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            timeout=600
+@app.post("/api/validate")
+def validate_link(data: LinkRequest):
+    if not validate_youtube_url(data.url):
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid YouTube URL."
         )
 
-        if result.returncode != 0 or not output_path.exists():
-            raise HTTPException(400, "Conversion failed. Check the input file.")
-
-        return FileResponse(
-            path=str(output_path),
-            filename=f"MEDIAFLOW_{job_id}.{output_format}"
-        )
-
-    except HTTPException:
-        raise
-    except subprocess.TimeoutExpired:
-        raise HTTPException(408, "Conversion timed out.")
-    except Exception:
-        raise HTTPException(500, "Something went wrong.")
-    finally:
-        if input_path.exists():
-            input_path.unlink()
-
+    return {
+        "valid": True,
+        "message": "YouTube link recognised.",
+        "download_status": "Use an authorised download source."
+    }
