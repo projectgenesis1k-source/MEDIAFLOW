@@ -41,6 +41,33 @@ footer{text-align:center;color:#666875;font-size:12px;margin-top:25px}
 <button type="submit">Continue</button>
 </form>
 <div id="status"></div>
+
+<div id="video-details" style="display:none;margin-top:20px">
+  <h3 id="video-title">Video information</h3>
+
+  <label>Download type</label>
+  <select id="download-type">
+    <option value="video">Video</option>
+    <option value="audio">Audio</option>
+  </select>
+
+  <label>Video quality</label>
+  <select id="quality">
+    <option value="360">360p</option>
+    <option value="480">480p</option>
+    <option value="720">720p HD</option>
+    <option value="1080">1080p Full HD</option>
+    <option value="1440">1440p 2K</option>
+    <option value="2160">2160p 4K</option>
+  </select>
+
+  <label>File format</label>
+  <select id="file-format">
+    <option value="mp4">MP4</option>
+    <option value="mkv">MKV</option>
+    <option value="mp3">MP3</option>
+  </select>
+</div>
 </section>
 
 <footer>Simple. Fast. Your media, your format.</footer>
