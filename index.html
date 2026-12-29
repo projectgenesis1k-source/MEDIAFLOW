@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEDIAFLOW</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;background:#101116;color:#fff;
+ font-family:Arial,sans-serif;display:flex;justify-content:center;
+ align-items:center;padding:24px
+}
+main{width:100%;max-width:560px}
+.logo{font-size:27px;font-weight:800;letter-spacing:2px}
+.logo span{color:#9875ff}
+.tagline{color:#92929e;margin:10px 0 35px}
+.panel{background:#1b1c25;border:1px solid #30313d;
+ border-radius:18px;padding:25px}
+h2{font-size:22px;margin-top:0}
+p{color:#a4a4b1;font-size:14px;line-height:1.5}
+input,select,button{
+ width:100%;padding:15px;border-radius:10px;
+ font-size:15px;margin-top:12px
+}
+input,select{background:#11131a;color:white;border:1px solid #393a47}
+button{background:#8965f5;color:white;border:0;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+#status{margin-top:16px;word-break:break-word}
+footer{text-align:center;color:#666875;font-size:12px;margin-top:25px}
+</style>
+</head>
+<body>
+<main>
+ <div class="logo">MEDIA<span>FLOW</span></div>
+ <div class="tagline">Your media. Your format.</div>
+
+ <section class="panel">
+  <h2>Convert your media</h2>
+  <p>Upload a media file and convert it into your preferred format.</p>
+
+  <form id="converter">
+   <input id="file" type="file" accept="video/*,audio/*" required>
+
+   <select id="format">
+    <option value="mp3">MP3 - Audio</option>
+    <option value="wav">WAV - Audio</option>
+    <option value="mp4">MP4 - Video</option>
+    <option value="mkv">MKV - Video</option>
+   </select>
+
+   <button id="convert" type="submit">Convert Now</button>
+  </form>
+
+  <div id="status"></div>
+ </section>
+
+ <footer>Simple. Fast. No unnecessary complications.</footer>
+</main>
+
+<script>
+const form=document.getElementById("converter");
+const status=document.getElementById("status");
+const button=document.getElementById("convert");
+
+form.addEventListener("submit",async function(e){
+ e.preventDefault();
+
+ const file=document.getElementById("file").files[0];
+ const format=document.getElementById("format").value;
+
+ if(!file)return;
+
+ const data=new FormData();
+ data.append("file",file);
+ data.append("output_format",format);
+
+ button.disabled=true;
+ button.textContent="Converting...";
+ status.textContent="Please wait while your file is converted.";
+
+ try{
+  const response=await fetch("/convert",{
+   method:"POST",
+   body:data
+  });
+
+  if(!response.ok)throw new Error("Conversion failed.");
+
+  const blob=await response.blob();
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+
+  link.href=url;
+  link.download="MEDIAFLOW."+format;
+  link.click();
+
+  URL.revokeObjectURL(url);
+  status.textContent="Your conversion is complete!";
+ }catch(error){
+  status.textContent="Error: "+error.message;
+ }finally{
+  button.disabled=false;
+  button.textContent="Convert Now";
+ }
+});
+</script>
+</body>
+</html>
