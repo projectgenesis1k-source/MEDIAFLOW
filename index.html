@@ -74,28 +74,28 @@ footer{text-align:center;color:#666875;font-size:12px;margin-top:25px}
 </main>
 
 
+
 <script>
 const form = document.getElementById("form");
 const status = document.getElementById("status");
+const details = document.getElementById("video-details");
 
 form.addEventListener("submit", async function(e) {
   e.preventDefault();
 
   const url = document.getElementById("url").value.trim();
-  const format = document.getElementById("format").value;
   const button = form.querySelector("button");
 
   button.disabled = true;
   button.textContent = "Checking link...";
-  status.textContent = "Validating your YouTube URL...";
+  status.textContent = "Validating YouTube URL...";
+  details.style.display = "none";
 
   try {
     const response = await fetch("/api/validate", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ url })
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({url})
     });
 
     const result = await response.json();
@@ -104,10 +104,11 @@ form.addEventListener("submit", async function(e) {
       throw new Error(result.detail || "Invalid link.");
     }
 
-    status.textContent =
-      "YouTube link recognised. Selected format: " +
-      format.toUpperCase() +
-      ". Download availability depends on authorised access.";
+    status.textContent = "YouTube link recognised!";
+    document.getElementById("video-title").textContent =
+      "Link successfully recognised";
+
+    details.style.display = "block";
 
   } catch (error) {
     status.textContent = error.message;
