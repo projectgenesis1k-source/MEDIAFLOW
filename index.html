@@ -75,6 +75,7 @@ footer{text-align:center;color:#666875;font-size:12px;margin-top:25px}
 
 
 
+
 <script>
 const form = document.getElementById("form");
 const status = document.getElementById("status");
@@ -87,12 +88,12 @@ form.addEventListener("submit", async function(e) {
   const button = form.querySelector("button");
 
   button.disabled = true;
-  button.textContent = "Checking link...";
-  status.textContent = "Validating YouTube URL...";
+  button.textContent = "Loading...";
+  status.textContent = "Checking your link...";
   details.style.display = "none";
 
   try {
-    const response = await fetch("/api/validate", {
+    const response = await fetch("/api/preview", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({url})
@@ -101,14 +102,38 @@ form.addEventListener("submit", async function(e) {
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(result.detail || "Invalid link.");
+      throw new Error(result.detail || "Unable to load video information.");
     }
 
-    status.textContent = "YouTube link recognised!";
     document.getElementById("video-title").textContent =
-      "Link successfully recognised";
+      result.title;
+
+    let channel = document.getElementById("video-channel");
+
+    if (!channel) {
+      channel = document.createElement("p");
+      channel.id = "video-channel";
+      document.getElementById("video-title").after(channel);
+    }
+
+    channel.textContent = "Channel: " + result.channel;
+
+    let thumbnail = document.getElementById("video-thumbnail");
+
+    if (!thumbnail) {
+      thumbnail = document.createElement("img");
+      thumbnail.id = "video-thumbnail";
+      thumbnail.style.width = "100%";
+      thumbnail.style.maxWidth = "420px";
+      thumbnail.style.borderRadius = "12px";
+      document.getElementById("video-channel").after(thumbnail);
+    }
+
+    thumbnail.src = result.thumbnail;
+    thumbnail.alt = result.title;
 
     details.style.display = "block";
+    status.textContent = "Video information loaded successfully!";
 
   } catch (error) {
     status.textContent = error.message;
@@ -118,6 +143,7 @@ form.addEventListener("submit", async function(e) {
   }
 });
 </script>
+
 
 </body>
 </html>
