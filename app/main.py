@@ -32,11 +32,7 @@ ALLOWED_OUTPUTS = {"mp3", "mp4", "mkv", "wav"}
 
 @app.get("/")
 def home():
-    return {
-        "app": "MEDIAFLOW",
-        "status": "online",
-        "message": "Your media. Your format."
-    }
+    return FileResponse("index.html")
 
 @app.get("/health")
 def health():
