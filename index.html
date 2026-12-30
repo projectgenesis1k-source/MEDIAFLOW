@@ -32,13 +32,20 @@ footer{text-align:center;color:#666875;font-size:12px;margin-top:25px}
 <p>Paste a YouTube link to get started.</p>
 
 <form id="form">
-<input id="url" type="url" placeholder="Paste YouTube URL here..." required>
-<select id="format">
-<option value="mp3">MP3 — Audio</option>
-<option value="mp4">MP4 — Video</option>
-<option value="mkv">MKV — Video</option>
-</select>
-<button type="submit">Continue</button>
+  <input
+    id="url"
+    type="url"
+    placeholder="Paste authorised media URL here..."
+    required
+  >
+
+  <select id="format">
+    <option value="mp3">MP3 — Audio</option>
+    <option value="mp4">MP4 — Video</option>
+    <option value="mkv">MKV — Video</option>
+  </select>
+
+  <button type="submit">Convert & Download</button>
 </form>
 <div id="status"></div>
 
