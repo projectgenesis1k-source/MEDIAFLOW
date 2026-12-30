@@ -159,7 +159,7 @@ async def convert_media(
     input_path = work_dir / "input_media"
     output_path = work_dir / f"MEDIAFLOW.{format}"
 
-    completed = False
+        completed = False
 
     try:
         request = Request(
@@ -205,7 +205,7 @@ async def convert_media(
             ]
         else:
             command += ["-c", "copy"]
-        
+
         command.append(str(output_path))
 
         result = subprocess.run(
@@ -240,6 +240,6 @@ async def convert_media(
             status_code=400,
             detail="Unable to process this media URL."
         )
-        finally:
+    finally:
         if not completed and work_dir is not None:
             shutil.rmtree(work_dir, ignore_errors=True)
