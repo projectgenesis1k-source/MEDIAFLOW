@@ -147,14 +147,15 @@ async def convert_media(
                     status_code=400,
                     detail="This media URL is not allowed."
                 )
-    except HTTPException:
+        except HTTPException:
         raise
     except Exception:
         raise HTTPException(
             status_code=400,
             detail="Unable to verify media URL."
         )
-            work_dir = None
+
+    work_dir = None
     work_dir = Path(tempfile.mkdtemp(prefix="mediaflow_"))
     input_path = work_dir / "input_media"
     output_path = work_dir / f"MEDIAFLOW.{format}"
