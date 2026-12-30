@@ -206,7 +206,7 @@ async def convert_media(
         else:
             command += ["-c", "copy"]
 
-        command.append(str(output_path))
+                command.append(str(output_path))
 
         result = subprocess.run(
             command,
