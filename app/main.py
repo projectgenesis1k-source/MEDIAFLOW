@@ -221,7 +221,7 @@ try:
                 detail="Media conversion failed."
             )
 
-                    completed = True
+        completed = True
 
         return FileResponse(
             path=str(output_path),
