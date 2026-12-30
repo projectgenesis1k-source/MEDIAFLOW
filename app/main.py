@@ -108,3 +108,89 @@ def preview_link(data: LinkRequest):
             status_code=400,
             detail="Unable to retrieve video information."
         )
+
+@app.post("/api/convert")
+async def convert_media(
+    file: UploadFile = File(...),
+    format: str = Form(...)
+):
+    if format not in {"mp3", "mp4", "mkv"}:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported output format."
+        )
+
+    allowed_types = {
+        "audio/mpeg",
+        "audio/mp3",
+        "audio/wav",
+        "audio/x-wav",
+        "audio/mp4",
+        "video/mp4",
+        "video/webm",
+        "video/x-matroska",
+        "application/octet-stream"
+    }
+
+    if file.content_type not in allowed_types:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported media file type."
+        )
+
+    work_dir = Path(tempfile.mkdtemp(prefix="mediaflow_"))
+    input_path = work_dir / "input_media"
+    output_path = work_dir / f"mediaflow_output.{format}"
+
+    try:
+        with input_path.open("wb") as buffer:
+            while chunk := await file.read(1024 * 1024):
+                buffer.write(chunk)
+
+        command = [
+            "ffmpeg",
+            "-y",
+            "-i", str(input_path),
+        ]
+
+        if format == "mp3":
+            command += ["-vn", "-codec:a", "libmp3lame", "-q:a", "2"]
+
+        elif format == "mp4":
+            command += [
+                "-c:v", "libx264",
+                "-c:a", "aac",
+                "-movflags", "+faststart"
+            ]
+
+        elif format == "mkv":
+            command += ["-c", "copy"]
+
+        command.append(str(output_path))
+
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=300
+        )
+
+        if result.returncode != 0 or not output_path.exists():
+            raise HTTPException(
+                status_code=400,
+                detail="Conversion failed. Please check your media file."
+            )
+
+        return FileResponse(
+            path=str(output_path),
+            filename=f"MEDIAFLOW.{format}"
+        )
+
+    except subprocess.TimeoutExpired:
+        raise HTTPException(
+            status_code=408,
+            detail="Conversion took too long."
+        )
+
+    finally:
+        await file.close()
