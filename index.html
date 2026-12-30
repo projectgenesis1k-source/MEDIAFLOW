@@ -83,73 +83,67 @@ footer{text-align:center;color:#666875;font-size:12px;margin-top:25px}
 
 
 
+
 <script>
 const form = document.getElementById("form");
 const status = document.getElementById("status");
-const details = document.getElementById("video-details");
 
 form.addEventListener("submit", async function(e) {
   e.preventDefault();
 
   const url = document.getElementById("url").value.trim();
+  const format = document.getElementById("format").value;
   const button = form.querySelector("button");
 
   button.disabled = true;
-  button.textContent = "Loading...";
-  status.textContent = "Checking your link...";
-  details.style.display = "none";
+  button.textContent = "Converting...";
+  status.textContent = "Processing your media. Please wait...";
 
   try {
-    const response = await fetch("/api/preview", {
+    const data = new FormData();
+    data.append("media_url", url);
+    data.append("format", format);
+
+    const response = await fetch("/api/convert", {
       method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({url})
+      body: data
     });
 
-    const result = await response.json();
-
     if (!response.ok) {
-      throw new Error(result.detail || "Unable to load video information.");
+      let message = "Conversion failed.";
+
+      try {
+        const result = await response.json();
+        message = result.detail || message;
+      } catch {}
+
+      throw new Error(message);
     }
 
-    document.getElementById("video-title").textContent =
-      result.title;
+    const blob = await response.blob();
+    const downloadUrl = URL.createObjectURL(blob);
 
-    let channel = document.getElementById("video-channel");
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = `MEDIAFLOW.${format}`;
 
-    if (!channel) {
-      channel = document.createElement("p");
-      channel.id = "video-channel";
-      document.getElementById("video-title").after(channel);
-    }
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
 
-    channel.textContent = "Channel: " + result.channel;
+    setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
 
-    let thumbnail = document.getElementById("video-thumbnail");
-
-    if (!thumbnail) {
-      thumbnail = document.createElement("img");
-      thumbnail.id = "video-thumbnail";
-      thumbnail.style.width = "100%";
-      thumbnail.style.maxWidth = "420px";
-      thumbnail.style.borderRadius = "12px";
-      document.getElementById("video-channel").after(thumbnail);
-    }
-
-    thumbnail.src = result.thumbnail;
-    thumbnail.alt = result.title;
-
-    details.style.display = "block";
-    status.textContent = "Video information loaded successfully!";
+    status.textContent = "Your file is ready!";
 
   } catch (error) {
     status.textContent = error.message;
   } finally {
     button.disabled = false;
-    button.textContent = "Continue";
+    button.textContent = "Convert & Download";
   }
 });
 </script>
+
 
 
 </body>
