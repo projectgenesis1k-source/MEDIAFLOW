@@ -155,13 +155,13 @@ async def convert_media(
             detail="Unable to verify media URL."
         )
 
-    work_dir = Path(tempfile.mkdtemp(prefix="mediaflow_"))
-input_path = work_dir / "input_media"
-output_path = work_dir / f"MEDIAFLOW.{format}"
+        work_dir = Path(tempfile.mkdtemp(prefix="mediaflow_"))
+    input_path = work_dir / "input_media"
+    output_path = work_dir / f"MEDIAFLOW.{format}"
 
-completed = False
+    completed = False
 
-try:
+    try:
         request = Request(
             media_url,
             headers={"User-Agent": "MEDIAFLOW/1.0"}
@@ -204,7 +204,7 @@ try:
                 "-movflags", "+faststart"
             ]
         else:
-                    command += ["-c", "copy"]
+            command += ["-c", "copy"]
 
         command.append(str(output_path))
 
