@@ -221,7 +221,7 @@ try:
                 detail="Media conversion failed."
             )
 
-                completed = True
+                    completed = True
 
         return FileResponse(
             path=str(output_path),
@@ -240,6 +240,6 @@ try:
             status_code=400,
             detail="Unable to process this media URL."
         )
-    finally:
+        finally:
         if not completed:
             shutil.rmtree(work_dir, ignore_errors=True)
