@@ -154,12 +154,12 @@ async def convert_media(
             status_code=400,
             detail="Unable to verify media URL."
         )
-        work_dir = None
-        work_dir = Path(tempfile.mkdtemp(prefix="mediaflow_"))
+            work_dir = None
+    work_dir = Path(tempfile.mkdtemp(prefix="mediaflow_"))
     input_path = work_dir / "input_media"
     output_path = work_dir / f"MEDIAFLOW.{format}"
 
-completed = False
+    completed = False
 
     try:
         request = Request(
