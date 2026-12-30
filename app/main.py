@@ -240,6 +240,6 @@ async def convert_media(
             status_code=400,
             detail="Unable to process this media URL."
         )
-    finally:
-    if not completed and work_dir is not None:
-        shutil.rmtree(work_dir, ignore_errors=True)
+        finally:
+        if not completed and work_dir is not None:
+            shutil.rmtree(work_dir, ignore_errors=True)
