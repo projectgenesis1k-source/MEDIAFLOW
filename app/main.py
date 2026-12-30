@@ -109,61 +109,102 @@ def preview_link(data: LinkRequest):
             detail="Unable to retrieve video information."
         )
 
+
 @app.post("/api/convert")
 async def convert_media(
-    file: UploadFile = File(...),
+    media_url: str = Form(...),
     format: str = Form(...)
 ):
+    import ipaddress
+    import socket
+
     if format not in {"mp3", "mp4", "mkv"}:
         raise HTTPException(
             status_code=400,
             detail="Unsupported output format."
         )
 
-    allowed_types = {
-        "audio/mpeg",
-        "audio/mp3",
-        "audio/wav",
-        "audio/x-wav",
-        "audio/mp4",
-        "video/mp4",
-        "video/webm",
-        "video/x-matroska",
-        "application/octet-stream"
-    }
+    parsed = urlparse(media_url.strip())
 
-    if file.content_type not in allowed_types:
+    if parsed.scheme != "https" or not parsed.hostname:
         raise HTTPException(
             status_code=400,
-            detail="Unsupported media file type."
+            detail="Please provide a valid HTTPS media URL."
+        )
+
+    if parsed.username or parsed.password:
+        raise HTTPException(
+            status_code=400,
+            detail="Authenticated URLs are not supported."
+        )
+
+    try:
+        addresses = socket.getaddrinfo(
+            parsed.hostname, 443, type=socket.SOCK_STREAM
+        )
+
+        for address in addresses:
+            ip = ipaddress.ip_address(address[4][0])
+            if not ip.is_global:
+                raise HTTPException(
+                    status_code=400,
+                    detail="This media URL is not allowed."
+                )
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to verify media URL."
         )
 
     work_dir = Path(tempfile.mkdtemp(prefix="mediaflow_"))
     input_path = work_dir / "input_media"
-    output_path = work_dir / f"mediaflow_output.{format}"
+    output_path = work_dir / f"MEDIAFLOW.{format}"
 
     try:
-        with input_path.open("wb") as buffer:
-            while chunk := await file.read(1024 * 1024):
-                buffer.write(chunk)
+        request = Request(
+            media_url,
+            headers={"User-Agent": "MEDIAFLOW/1.0"}
+        )
 
-        command = [
-            "ffmpeg",
-            "-y",
-            "-i", str(input_path),
-        ]
+        with urlopen(request, timeout=30) as response:
+            content_type = response.headers.get("Content-Type", "")
+            if not (
+                content_type.startswith("video/")
+                or content_type.startswith("audio/")
+                or content_type == "application/octet-stream"
+            ):
+                raise HTTPException(
+                    status_code=400,
+                    detail="The URL does not point to a supported media file."
+                )
+
+            total = 0
+            with input_path.open("wb") as buffer:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > 500 * 1024 * 1024:
+                        raise HTTPException(
+                            status_code=413,
+                            detail="Media file exceeds the 500 MB limit."
+                        )
+                    buffer.write(chunk)
+
+        command = ["ffmpeg", "-y", "-i", str(input_path)]
 
         if format == "mp3":
             command += ["-vn", "-codec:a", "libmp3lame", "-q:a", "2"]
-
         elif format == "mp4":
             command += [
                 "-c:v", "libx264",
                 "-c:a", "aac",
                 "-movflags", "+faststart"
             ]
-
-        elif format == "mkv":
+        else:
             command += ["-c", "copy"]
 
         command.append(str(output_path))
@@ -178,7 +219,7 @@ async def convert_media(
         if result.returncode != 0 or not output_path.exists():
             raise HTTPException(
                 status_code=400,
-                detail="Conversion failed. Please check your media file."
+                detail="Media conversion failed."
             )
 
         return FileResponse(
@@ -186,11 +227,13 @@ async def convert_media(
             filename=f"MEDIAFLOW.{format}"
         )
 
-    except subprocess.TimeoutExpired:
+    except HTTPException:
+        raise
+    except Exception:
         raise HTTPException(
-            status_code=408,
-            detail="Conversion took too long."
+            status_code=400,
+            detail="Unable to process this media URL."
         )
-
     finally:
-        await file.close()
+        import shutil
+        shutil.rmtree(work_dir, ignore_errors=True)
