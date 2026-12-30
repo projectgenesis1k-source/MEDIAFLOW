@@ -154,7 +154,7 @@ async def convert_media(
             status_code=400,
             detail="Unable to verify media URL."
         )
-
+        work_dir = None
         work_dir = Path(tempfile.mkdtemp(prefix="mediaflow_"))
     input_path = work_dir / "input_media"
     output_path = work_dir / f"MEDIAFLOW.{format}"
@@ -241,5 +241,5 @@ async def convert_media(
             detail="Unable to process this media URL."
         )
     finally:
-        if not completed:
-            shutil.rmtree(work_dir, ignore_errors=True)
+    if not completed and work_dir is not None:
+        shutil.rmtree(work_dir, ignore_errors=True)
