@@ -159,7 +159,7 @@ async def convert_media(
     input_path = work_dir / "input_media"
     output_path = work_dir / f"MEDIAFLOW.{format}"
 
-        completed = False
+completed = False
 
     try:
         request = Request(
