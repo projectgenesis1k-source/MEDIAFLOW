@@ -1,22 +1,19 @@
-
 import re
 import json
+import shutil
+import subprocess
+import tempfile
+import ipaddress
+import socket
+
+from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from urllib.request import Request, urlopen
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
-from fastapi.responses import FileResponse
-from pathlib import Path
-import subprocess
-import tempfile
-import uuid
-from pathlib import Path
-import subprocess
-import tempfile
-import uuid
+from fastapi import FastAPI, HTTPException, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 from pydantic import BaseModel
 
 app = FastAPI(title="MEDIAFLOW")
@@ -223,8 +220,13 @@ async def convert_media(
             )
 
         return FileResponse(
-            path=str(output_path),
-            filename=f"MEDIAFLOW.{format}"
+    path=str(output_path),
+    filename=f"MEDIAFLOW.{format}",
+    background=BackgroundTask(
+        shutil.rmtree,
+        work_dir,
+        ignore_errors=True
+    )
         )
 
     except HTTPException:
