@@ -156,10 +156,12 @@ async def convert_media(
         )
 
     work_dir = Path(tempfile.mkdtemp(prefix="mediaflow_"))
-    input_path = work_dir / "input_media"
-    output_path = work_dir / f"MEDIAFLOW.{format}"
+input_path = work_dir / "input_media"
+output_path = work_dir / f"MEDIAFLOW.{format}"
 
-    try:
+completed = False
+
+try:
         request = Request(
             media_url,
             headers={"User-Agent": "MEDIAFLOW/1.0"}
@@ -219,14 +221,16 @@ async def convert_media(
                 detail="Media conversion failed."
             )
 
+                completed = True
+
         return FileResponse(
-    path=str(output_path),
-    filename=f"MEDIAFLOW.{format}",
-    background=BackgroundTask(
-        shutil.rmtree,
-        work_dir,
-        ignore_errors=True
-    )
+            path=str(output_path),
+            filename=f"MEDIAFLOW.{format}",
+            background=BackgroundTask(
+                shutil.rmtree,
+                work_dir,
+                ignore_errors=True
+            )
         )
 
     except HTTPException:
@@ -237,5 +241,5 @@ async def convert_media(
             detail="Unable to process this media URL."
         )
     finally:
-        import shutil
-        shutil.rmtree(work_dir, ignore_errors=True)
+        if not completed:
+            shutil.rmtree(work_dir, ignore_errors=True)
