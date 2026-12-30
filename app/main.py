@@ -204,7 +204,7 @@ try:
                 "-movflags", "+faststart"
             ]
         else:
-            command += ["-c", "copy"]
+                    command += ["-c", "copy"]
 
         command.append(str(output_path))
 
@@ -240,6 +240,6 @@ try:
             status_code=400,
             detail="Unable to process this media URL."
         )
-        finally:
+    finally:
         if not completed:
             shutil.rmtree(work_dir, ignore_errors=True)
